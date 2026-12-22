@@ -1,0 +1,5 @@
+{% if player %}
+<div class="alert alert-info m-0 text-center">Игрок: {{ player.name }} · Баллы на портале: {{ player.points }}</div>
+{% else %}
+<div class="alert alert-warning m-0 text-center">Вы играете без входа. Баллы можно сохранить после миссии.</div>
+{% endif %}

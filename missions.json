@@ -1,0 +1,6 @@
+[
+  {"missionId": 1, "nameMission": "Собери овцу", "descriptionMission": "Содержит слова, описывающие части тела овцы"},
+  {"missionId": 2, "nameMission": "Собери цыплёнка", "descriptionMission": "Названия геометрических фигур на слух, из них собирается цыплёнок"},
+  {"missionId": 3, "nameMission": "Собери корову", "descriptionMission": "Содержит слова, описывающие части тела коровы"},
+  {"missionId": 4, "nameMission": "Собери зайца", "descriptionMission": "Названия геометрических фигур на слух, из них собирается заяц"}
+]
