@@ -1,13 +1,15 @@
+"""
+Минимальный тестовый клиент API портала Рудзынг.рф
+
+"""
 import os
 import random
 import json
+import time
 
 from flask import Flask, render_template, redirect, request, session
 from flask_login import (
     LoginManager,
-    login_user,
-    login_required,
-    logout_user,
 )
 
 from flask_cors import CORS
@@ -17,6 +19,7 @@ from data.users import User
 from data.animals import Animal
 from data.ModeOne import ModeOne
 from data.ModeTwo import ModeTwo
+import portal
 
 
 class Task:
@@ -138,6 +141,8 @@ class Task:
 
         self.restart_level()
         self.texts_by_level()
+        session["started_at"] = time.time()
+        session.pop("result", None)
 
     def get_all_from_task(self):
         task.get_random_id()
@@ -150,15 +155,12 @@ class Task:
         user_points_mode2 = session.get("user_points_mode2")
         mode_value = session.get("mode_value")
         if user_input.lower().strip() == name_animal:
-            # db_sess = db_session.create_session()
-            # user = db_sess.query(User).filter(User.id == current_user.id).first()
-            # if mode_value == 1:
-            #     user.user_points_mode1 += user_points_mode1
-            # elif mode_value == 2:
-            #     user.user_points_mode2 += user_points_mode2
-            # db_sess.commit()
+            if session.get("current_question") >= len(json.loads(session["lst_tasks"])):
+                portal.finish_mission()
             return True
 
+
+task = object.__new__(Task)
 
 login_manager = LoginManager()
 
@@ -174,6 +176,12 @@ def create_app():
 
 
 app = create_app()
+app.register_blueprint(portal.bp)
+
+
+@app.context_processor
+def inject_player():
+    return {"player": portal.get_player()}
 
 CORS(app, origins=["http://рудзынг.рф", "http://xn--c1abjyms2d.xn--p1ai"])
 
@@ -202,32 +210,6 @@ def index():
 @app.route("/rules")
 def rules():
     return render_template("rules.html")
-
-
-USER_DATA = {"name": "TEST", "password": "TEST_PASSWORD"}
-
-
-def commit_user():
-
-    db_sess = db_session.create_session()
-
-    user = User(
-        name=USER_DATA["name"],
-    )
-
-    user.set_password(USER_DATA["password"])
-    db_sess.add(user)
-    db_sess.commit()
-    login_user(user)
-
-    return redirect("/select_level")
-
-
-@app.route("/logout")
-@login_required
-def logout():
-    logout_user()
-    return redirect("/")
 
 
 @app.route("/select_level", methods=["GET", "POST"])
@@ -275,7 +257,7 @@ def mode_one():
             user_input = request.form.get("animal")
             flag_animal = task.check_answer_animal(user_input)
             if flag_animal:
-                return redirect("/select_level")
+                return redirect("/result")
             else:
                 user_points_mode1 -= 5
                 if user_points_mode1 < 0:
@@ -366,7 +348,7 @@ def mode_one():
         if user_input is not None:
             flag_animal = task.check_answer_animal(user_input)
             if flag_animal:
-                return redirect("/select_level")
+                return redirect("/result")
             else:
                 user_points_mode1 -= 5
                 session["user_points_mode1"] = user_points_mode1
@@ -413,7 +395,7 @@ def mode_two():
             user_input = request.form.get("animal")
             flag_animal = task.check_answer_animal(user_input)
             if flag_animal:
-                return redirect("/select_level")
+                return redirect("/result")
             else:
                 user_points_mode2 -= 5
                 if user_points_mode2 < 0:
@@ -472,7 +454,7 @@ def mode_two():
             session["btn_hint_text"] = btn_hint_text
 
             list_button_text_mode1 = json.loads(
-                session.get("list_button_text_mode1", [])
+                session.get("list_button_text_mode1", "[]")
             )
             lst_imgs = json.loads(session.get("lst_imgs", []))
             current_question = session.get("current_question", 1)
@@ -481,7 +463,7 @@ def mode_two():
                 question = lst_tasks[current_question][0]
             else:
                 question = ""
-            list_button_img_mode2 = session.get("list_button_img_mode2")
+            list_button_img_mode2 = json.loads(session.get("list_button_img_mode2"))
             audio = session.get("audio")
             return render_template(
                 "mode_two.html",
@@ -504,7 +486,7 @@ def mode_two():
         if user_input is not None:
             flag_animal = task.check_answer_animal(user_input)
             if flag_animal:
-                return redirect("/select_level")
+                return redirect("/result")
             else:
                 user_points_mode2 -= 5
                 session["user_points_mode2"] = user_points_mode2
@@ -569,23 +551,6 @@ def mode_two():
         hint_text=hint_text,
         btn_hint_text=btn_hint_text,
     )
-
-
-@app.route("/leader_board")
-def leader_board():
-    db_sess = db_session.create_session()
-    users = db_sess.query(User).all()
-
-    user_points = [
-        (user.user_points_mode1 + user.user_points_mode2, user) for user in users
-    ]
-
-    sorted_users = sorted(user_points, key=lambda x: x[0], reverse=True)
-
-    enumerated_users = [
-        (index + 1, user) for index, (_, user) in enumerate(sorted_users)
-    ]
-    return render_template("leader_board.html", users=enumerated_users)
 
 
 if __name__ == "__main__":
